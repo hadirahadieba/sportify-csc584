@@ -14,7 +14,13 @@ and open the template in the editor.
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #f3efff 0%, #eae4ff 55%, #f6f3ff 100%);
+  color: #2d2a4a;
+  min-height: 100vh;
 }
 
 body {
