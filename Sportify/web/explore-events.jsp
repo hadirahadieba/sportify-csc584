@@ -9,6 +9,7 @@
     List<String> categories = (List<String>) request.getAttribute("categories");
     String selectedCategory = (String) request.getAttribute("selectedCategory");
     String searchQuery = (String) request.getAttribute("searchQuery");
+    String defaultBanner = "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=800&q=80";
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -65,9 +66,19 @@
             <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:20px;">
                 <% for (Event e : events) {
                     boolean isOpen = "OPEN".equalsIgnoreCase(e.getEventStatus());
+                    String rawImg = e.getEventImageUrl();
+                    String imgSrc;
+                    if (rawImg == null || rawImg.trim().isEmpty()) {
+                        imgSrc = defaultBanner;
+                    } else if (rawImg.startsWith("http://") || rawImg.startsWith("https://")) {
+                        imgSrc = rawImg;
+                    } else {
+                        String normalized = rawImg.startsWith("/") ? rawImg.substring(1) : rawImg;
+                        imgSrc = request.getContextPath() + "/" + normalized;
+                    }
                 %>
                 <div class="card-table" style="padding:0; overflow:hidden; display:flex; flex-direction:column;">
-                    <img src="<%= e.getEventImageUrl() %>" alt="<%= e.getEventName() %>"
+                    <img src="<%= imgSrc %>" alt="<%= e.getEventName() %>"
                          style="width:100%; height:160px; object-fit:cover;">
                     <div style="padding:18px; flex:1; display:flex; flex-direction:column;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
