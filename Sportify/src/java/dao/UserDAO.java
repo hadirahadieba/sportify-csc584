@@ -12,7 +12,7 @@ public class UserDAO {
 
     public User login(String email, String password) {
         String sql = "SELECT USER_ID, USER_FULLNAME, USER_EMAIL, USER_PHONE, USER_ROLE "
-                   + "FROM USERS WHERE LOWER(USER_EMAIL) = ? AND USER_PASSWORD = ?";
+                   + "FROM \"USER\" WHERE LOWER(USER_EMAIL) = ? AND USER_PASSWORD = ?";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, email.trim().toLowerCase());
@@ -35,7 +35,7 @@ public class UserDAO {
     }
 
     public boolean emailExists(String email) {
-        String sql = "SELECT 1 FROM USERS WHERE LOWER(USER_EMAIL) = ?";
+        String sql = "SELECT 1 FROM \"USER\" WHERE LOWER(USER_EMAIL) = ?";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, email.trim().toLowerCase());
@@ -49,8 +49,8 @@ public class UserDAO {
     }
 
     public boolean register(String fullName, String email, String phone, String password) {
-        String sql = "INSERT INTO USERS (USER_EMAIL, USER_FULLNAME, USER_PASSWORD, USER_PHONE, USER_ROLE) "
-                   + "VALUES (?, ?, ?, ?, 'USER')";
+        String sql = "INSERT INTO \"USER\" (USER_EMAIL, USER_FULLNAME, USER_PASSWORD, USER_PHONE, USER_ROLE) "
+                   + "VALUES (?, ?, ?, ?, 'MEMBER')";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, email.trim().toLowerCase());
