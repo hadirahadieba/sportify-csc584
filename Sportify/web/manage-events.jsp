@@ -53,67 +53,6 @@
     <title>Sportify | Manage Events</title>
     <link rel="stylesheet" href="<%= request.getContextPath() %>/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        .event-modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(30, 22, 58, 0.65);
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            padding: 20px;
-            overflow-y: auto;
-        }
-        .event-modal-overlay.is-open {
-            display: flex;
-        }
-        .event-modal-card {
-            background: #ffffff;
-            border-radius: 16px;
-            width: 100%;
-            max-width: 780px;
-            max-height: 90vh;
-            overflow-y: auto;
-            padding: 26px 28px;
-            box-shadow: 0 20px 50px rgba(30, 22, 58, 0.28);
-        }
-        .event-modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 18px;
-        }
-        .modal-close-btn {
-            background: #f3f2f8;
-            color: #2d2a4a;
-            border: none;
-            width: 34px;
-            height: 34px;
-            border-radius: 8px;
-            font-size: 16px;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .modal-close-btn:hover {
-            background: #e5e2f2;
-        }
-        .event-cell {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .event-thumb {
-            width: 64px;
-            height: 44px;
-            object-fit: cover;
-            border-radius: 8px;
-            border: 1px solid #e2dfef;
-            flex-shrink: 0;
-        }
-    </style>
 </head>
 <body>
 <div class="app-layout">
