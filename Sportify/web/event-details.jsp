@@ -19,7 +19,7 @@
 <body>
 <div class="app-layout">
     <aside class="sidebar">
-        <div class="logo"><span>🏃</span><span>Sportify</span></div>
+        <div class="logo"><span>🏃</span><span>Sportify Community</span></div>
         <a href="<%= request.getContextPath() %>/dashboard">
             <i class="fa-solid fa-house"></i> Dashboard
         </a>
