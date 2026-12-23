@@ -66,13 +66,13 @@
         <a href="<%= request.getContextPath() %>/admin-dashboard" class="active">
             <i class="fa-solid fa-gauge-high"></i> Dashboard
         </a>
-        <a href="<%= request.getContextPath() %>/manage-events.jsp">
+        <a href="<%= request.getContextPath() %>/manage-events">
             <i class="fa-solid fa-calendar-plus"></i> Manage Events
         </a>
         <a href="<%= request.getContextPath() %>/manage-categories">
             <i class="fa-solid fa-clipboard-list"></i> Manage Categories
         </a>
-        <a href="<%= request.getContextPath() %>/manage-registrations.jsp">
+        <a href="<%= request.getContextPath() %>/manage-registrations">
             <i class="fa-solid fa-clipboard-list"></i> Manage Registrations
         </a>
         <a href="<%= request.getContextPath() %>/app?action=logout">

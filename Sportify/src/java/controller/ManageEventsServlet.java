@@ -1,7 +1,7 @@
 /*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
+- To change this license header, choose License Headers in Project Properties.
+- To change this template file, choose Tools | Templates
+- and open the template in the editor.
  */
 package controller;
 
@@ -49,7 +49,10 @@ public class ManageEventsServlet extends HttpServlet {
         String editIdParam = request.getParameter("editId");
         if (editIdParam != null && !editIdParam.trim().isEmpty()) {
             try {
-                request.setAttribute("editingEvent", eventDAO.getEventById(Integer.parseInt(editIdParam.trim())));
+                int editId = Integer.parseInt(editIdParam.trim());
+                if (editId > 0) {
+                    request.setAttribute("editingEvent", eventDAO.getEventById(editId));
+                }
             } catch (NumberFormatException ignored) {
             }
         }
@@ -60,9 +63,9 @@ public class ManageEventsServlet extends HttpServlet {
 
         request.setAttribute("events", eventDAO.getEventsFiltered(search, category, status));
         request.setAttribute("categories", eventDAO.getAllCategories());
-        request.setAttribute("searchQuery", search != null ? search : "");
-        request.setAttribute("selectedCategory", category != null ? category : "ALL");
-        request.setAttribute("selectedStatus", status != null ? status : "ALL");
+        request.setAttribute("searchQuery", search != null ? search.trim() : "");
+        request.setAttribute("selectedCategory", (category != null && !category.trim().isEmpty()) ? category.trim() : "ALL");
+        request.setAttribute("selectedStatus", (status != null && !status.trim().isEmpty()) ? status.trim() : "ALL");
 
         request.getRequestDispatcher("/manage-events.jsp").forward(request, response);
     }
@@ -78,14 +81,41 @@ public class ManageEventsServlet extends HttpServlet {
         String action = request.getParameter("action");
 
         if ("createEvent".equals(action) || "updateEvent".equals(action)) {
-            Event e = new Event();
             boolean isUpdate = "updateEvent".equals(action);
+            int eventId = isUpdate ? parseIntSafe(request.getParameter("eventId"), 0) : 0;
+
+            if (isUpdate && eventId <= 0) {
+                session.setAttribute("flash", "Invalid event ID for update.");
+                session.setAttribute("flashType", "error");
+                redirectToManageEvents(request, response);
+                return;
+            }
+
+            String eventName = trimOrEmpty(request.getParameter("eventName"));
+            if (eventName.isEmpty()) {
+                session.setAttribute("flash", "Event name is required.");
+                session.setAttribute("flashType", "error");
+                redirectToManageEvents(request, response);
+                return;
+            }
+
+            Event e = new Event();
             if (isUpdate) {
-                e.setEventId(parseIntSafe(request.getParameter("eventId"), 0));
+                e.setEventId(eventId);
             }
             e.setCreatedBy(currentUser.getUserId());
-            e.setCategoryId(eventDAO.resolveCategoryId(request.getParameter("categoryName")));
-            e.setEventName(trimOrEmpty(request.getParameter("eventName")));
+
+            String categoryName = trimOrEmpty(request.getParameter("categoryName"));
+            int categoryId = eventDAO.resolveCategoryId(categoryName);
+            if (categoryId <= 0) {
+                session.setAttribute("flash", "Please select a valid category.");
+                session.setAttribute("flashType", "error");
+                redirectToManageEvents(request, response);
+                return;
+            }
+            e.setCategoryId(categoryId);
+
+            e.setEventName(eventName);
             e.setEventDescription(trimOrEmpty(request.getParameter("eventDescription")));
             e.setEventVenue(trimOrEmpty(request.getParameter("eventVenue")));
             e.setMaxParticipants(Math.max(1, parseIntSafe(request.getParameter("maxParticipants"), 50)));
@@ -94,11 +124,21 @@ public class ManageEventsServlet extends HttpServlet {
             e.setEventTime(parseTimeSafe(request.getParameter("eventTime")));
 
             String existingImageUrl = trimOrEmpty(request.getParameter("existingImageUrl"));
-            String uploadedImageUrl = saveUploadedImage(request);
+            String uploadedImageUrl;
+            try {
+                uploadedImageUrl = saveUploadedImage(request);
+            } catch (IllegalArgumentException ex) {
+                session.setAttribute("flash", ex.getMessage());
+                session.setAttribute("flashType", "error");
+                redirectToManageEvents(request, response);
+                return;
+            }
             e.setEventImageUrl(uploadedImageUrl != null ? uploadedImageUrl : existingImageUrl);
 
             boolean ok = isUpdate ? eventDAO.updateEvent(e) : eventDAO.createEvent(e);
-            session.setAttribute("flash", ok ? "Event saved." : "Unable to save event.");
+            session.setAttribute("flash", ok
+                    ? (isUpdate ? "Event updated." : "Event created.")
+                    : "Unable to save event.");
             session.setAttribute("flashType", ok ? "success" : "error");
         } else if ("toggleEventStatus".equals(action)) {
             int eventId = parseIntSafe(request.getParameter("eventId"), -1);
@@ -111,8 +151,16 @@ public class ManageEventsServlet extends HttpServlet {
             boolean ok = eventId > 0 && eventDAO.deleteEvent(eventId);
             session.setAttribute("flash", ok ? "Event deleted." : "Failed to delete event.");
             session.setAttribute("flashType", ok ? "success" : "error");
+        } else {
+            session.setAttribute("flash", "Unknown action.");
+            session.setAttribute("flashType", "error");
         }
 
+        redirectToManageEvents(request, response);
+    }
+
+    private void redirectToManageEvents(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
         setNoCacheHeaders(response);
         response.sendRedirect(request.getContextPath() + "/manage-events");
     }
@@ -124,33 +172,45 @@ public class ManageEventsServlet extends HttpServlet {
     }
 
     private String saveUploadedImage(HttpServletRequest request) throws IOException, ServletException {
-        Part filePart = request.getPart("eventImageFile");
+        Part filePart;
+        try {
+            filePart = request.getPart("eventImageFile");
+        } catch (IllegalStateException ex) {
+            throw new IllegalArgumentException("Uploaded file exceeds the maximum allowed size.");
+        }
+
         if (filePart == null || filePart.getSize() <= 0) {
             return null;
         }
 
         String contentType = filePart.getContentType();
         if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith("image/")) {
-            return null;
+            throw new IllegalArgumentException("Only image files (JPG, PNG, GIF, WebP) are allowed.");
         }
 
-        String submittedName = Paths.get(filePart.getSubmittedFileName()).getFileName().toString();
+        String submittedName = filePart.getSubmittedFileName();
         String ext = ".jpg";
-        int dot = submittedName.lastIndexOf('.');
-        if (dot >= 0) {
-            String candidate = submittedName.substring(dot).toLowerCase(Locale.ROOT);
-            if (candidate.matches("\\.(jpg|jpeg|png|gif|webp)")) {
-                ext = candidate;
+        if (submittedName != null && !submittedName.trim().isEmpty()) {
+            String baseName = Paths.get(submittedName).getFileName().toString();
+            int dot = baseName.lastIndexOf('.');
+            if (dot >= 0) {
+                String candidate = baseName.substring(dot).toLowerCase(Locale.ROOT);
+                if (candidate.matches("\\.(jpg|jpeg|png|gif|webp)")) {
+                    ext = candidate;
+                }
             }
         }
 
         File uploadDir = new File(EventImageServlet.UPLOAD_DIR);
         if (!uploadDir.exists() && !uploadDir.mkdirs()) {
-            return null;
+            throw new IllegalArgumentException("Unable to create image upload directory.");
         }
 
         String fileName = UUID.randomUUID().toString() + ext;
-        Path target = new File(uploadDir, fileName).toPath();
+        Path target = uploadDir.toPath().resolve(fileName).normalize();
+        if (!target.startsWith(uploadDir.toPath().toAbsolutePath().normalize())) {
+            throw new IllegalArgumentException("Invalid upload file path.");
+        }
 
         try (InputStream in = filePart.getInputStream()) {
             Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
@@ -167,6 +227,9 @@ public class ManageEventsServlet extends HttpServlet {
             return null;
         }
         if (!currentUser.isAdmin()) {
+            HttpSession targetSession = request.getSession(true);
+            targetSession.setAttribute("flash", "Access denied. Admin privileges required.");
+            targetSession.setAttribute("flashType", "error");
             response.sendRedirect(request.getContextPath() + "/dashboard");
             return null;
         }
